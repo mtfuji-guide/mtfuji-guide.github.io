@@ -65,6 +65,9 @@
   .hero p.lead{font-size:clamp(1rem,2.4vw,1.25rem);max-width:38rem;margin:0;color:rgba(255,255,255,.92)}
   .hero p.jp-line{margin:.7rem 0 0;font-size:1rem;color:rgba(255,255,255,.85)}
   .hero-cta{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem}
+  .hero-clock{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem;margin-top:1.1rem;background:rgba(255,255,255,.12);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28);padding:.32rem .75rem;border-radius:999px;font-size:.8rem;font-weight:600;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums}
+  .hero-clock .sep{opacity:.55}
+  .hero-clock .local{opacity:.85}
   .btn{display:inline-flex;align-items:center;gap:.45rem;padding:.6rem 1.05rem;border-radius:999px;font-weight:800;text-decoration:none;font-size:.95rem;border:1px solid transparent}
   .btn-solid{background:var(--red);color:#fff}
   .btn-ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5)}
@@ -195,6 +198,11 @@
     <div class="hero-cta">
       <a class="btn btn-solid" href="#spots">Explore the 13 spots ↓</a>
       <a class="btn btn-ghost" href="#itinerary">See the 1-day plan</a>
+    </div>
+    <div class="hero-clock" id="hero-clock" aria-label="Current time in Japan and where you are">
+      <span id="clock-japan">Japan now — …</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span class="local" id="clock-local">Your time — …</span>
     </div>
   </div>
   <span class="hero-credit" id="hero-credit">Illustration — Mt. Fuji over the flower fields, in spring</span>
@@ -503,6 +511,56 @@
     } else {
       startHero();
     }
+  }
+
+  // Live clock: current date & time in Japan (Asia/Tokyo), with the
+  // visitor's own local time alongside so the time difference is obvious.
+  // Updates once a minute — no seconds, to keep it calm and light.
+  var japanEl = document.getElementById('clock-japan');
+  var localEl = document.getElementById('clock-local');
+  if(japanEl && localEl){
+    var japanFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Tokyo', weekday: 'short', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', hour12: true
+    });
+    var localFmt = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', hour12: true
+    });
+    // "Wed, Dec 9, 4:42 PM" -> "Wed, Dec 9 · 4:42 PM"
+    var tidy = function(s){ return s.replace(/, (\d{1,2}:\d{2})/, ' · $1'); };
+    // UTC offset (minutes) of a time zone at a given moment, so the
+    // Japan-vs-local difference can be stated in plain words.
+    var tzOffsetMinutes = function(date, tz){
+      var parts = {};
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, hour12: false, year: 'numeric', month: 'numeric',
+        day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'
+      }).formatToParts(date).forEach(function(p){ parts[p.type] = p.value; });
+      var asUTC = Date.UTC(+parts.year, +parts.month - 1, +parts.day,
+        (+parts.hour) % 24, +parts.minute, +parts.second);
+      return Math.round((asUTC - date.getTime()) / 60000);
+    };
+    var updateClock = function(){
+      var now = new Date();
+      japanEl.textContent = 'Japan now — ' + tidy(japanFmt.format(now)) + ' JST';
+      var diffMin = tzOffsetMinutes(now, 'Asia/Tokyo') + now.getTimezoneOffset();
+      var diffNote;
+      if(diffMin === 0){
+        diffNote = ' (same time as Japan)';
+      } else {
+        var hrs = Math.abs(diffMin) / 60;
+        var hrsText = (hrs % 1 === 0 ? hrs : hrs.toFixed(1)) + (hrs === 1 ? ' hour' : ' hours');
+        diffNote = ' (Japan is ' + hrsText + (diffMin > 0 ? ' ahead' : ' behind') + ')';
+      }
+      localEl.textContent = 'Your time — ' + tidy(localFmt.format(now)) + diffNote;
+    };
+    updateClock();
+    // Tick just after each minute boundary so the display never lags.
+    setTimeout(function(){
+      updateClock();
+      setInterval(updateClock, 60000);
+    }, 60050 - (Date.now() % 60000));
   }
 
   // Season picker
