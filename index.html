@@ -65,9 +65,11 @@
   .hero p.lead{font-size:clamp(1rem,2.4vw,1.25rem);max-width:38rem;margin:0;color:rgba(255,255,255,.92)}
   .hero p.jp-line{margin:.7rem 0 0;font-size:1rem;color:rgba(255,255,255,.85)}
   .hero-cta{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem}
-  .hero-clock{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem;margin-top:1.1rem;background:rgba(255,255,255,.12);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28);padding:.32rem .75rem;border-radius:999px;font-size:.8rem;font-weight:600;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums}
-  .hero-clock .sep{opacity:.55}
-  .hero-clock .local{opacity:.85}
+  .hero-clock{display:inline-grid;grid-template-columns:auto auto auto;column-gap:.55rem;row-gap:.15rem;margin-top:1.1rem;background:rgba(255,255,255,.12);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28);padding:.55rem .85rem;border-radius:16px;font-size:.8rem;font-weight:600;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums}
+  .hero-clock .clock-row{display:contents}
+  .hero-clock .clock-label{font-weight:700;white-space:nowrap}
+  .hero-clock .clock-date{white-space:nowrap;min-width:6.1em}
+  .hero-clock .clock-row.local span{opacity:.85}
   .btn{display:inline-flex;align-items:center;gap:.45rem;padding:.6rem 1.05rem;border-radius:999px;font-weight:800;text-decoration:none;font-size:.95rem;border:1px solid transparent}
   .btn-solid{background:var(--red);color:#fff}
   .btn-ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5)}
@@ -200,9 +202,16 @@
       <a class="btn btn-ghost" href="#itinerary">See the 1-day plan</a>
     </div>
     <div class="hero-clock" id="hero-clock" aria-label="Current time in Japan and where you are">
-      <span id="clock-japan">Japan now — …</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span class="local" id="clock-local">Your time — …</span>
+      <div class="clock-row">
+        <span class="clock-label">Japan now —</span>
+        <span class="clock-date" id="clock-japan-date">…</span>
+        <span class="clock-time" id="clock-japan-time"></span>
+      </div>
+      <div class="clock-row local">
+        <span class="clock-label">Your time —</span>
+        <span class="clock-date" id="clock-local-date">…</span>
+        <span class="clock-time" id="clock-local-time"></span>
+      </div>
     </div>
   </div>
   <span class="hero-credit" id="hero-credit">Illustration — Mt. Fuji over the flower fields, in spring</span>
@@ -516,19 +525,28 @@
   // Live clock: current date & time in Japan (Asia/Tokyo), with the
   // visitor's own local time alongside so the time difference is obvious.
   // Ticks every second, like a real clock — seconds included.
-  var japanEl = document.getElementById('clock-japan');
-  var localEl = document.getElementById('clock-local');
-  if(japanEl && localEl){
-    var japanFmt = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Tokyo', weekday: 'short', month: 'short', day: 'numeric',
+  var japanDateEl = document.getElementById('clock-japan-date');
+  var japanTimeEl = document.getElementById('clock-japan-time');
+  var localDateEl = document.getElementById('clock-local-date');
+  var localTimeEl = document.getElementById('clock-local-time');
+  if(japanDateEl && japanTimeEl && localDateEl && localTimeEl){
+    // Date and time are formatted separately so the two clock rows can
+    // share grid columns: labels in one fixed column, dates in the next,
+    // times in the next — the weekday and the time start at the same
+    // horizontal position on both rows.
+    var japanDateFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Tokyo', weekday: 'short', month: 'short', day: 'numeric'
+    });
+    var japanTimeFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Tokyo',
       hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
     });
-    var localFmt = new Intl.DateTimeFormat('en-US', {
-      weekday: 'short', month: 'short', day: 'numeric',
+    var localDateFmt = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short', month: 'short', day: 'numeric'
+    });
+    var localTimeFmt = new Intl.DateTimeFormat('en-US', {
       hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
     });
-    // "Wed, Dec 9, 4:42:23 PM" -> "Wed, Dec 9 · 4:42:23 PM"
-    var tidy = function(s){ return s.replace(/, (\d{1,2}:\d{2}:\d{2})/, ' · $1'); };
     // UTC offset (minutes) of a time zone at a given moment, so the
     // Japan-vs-local difference can be stated in plain words.
     var tzOffsetMinutes = function(date, tz){
@@ -543,7 +561,8 @@
     };
     var updateClock = function(){
       var now = new Date();
-      japanEl.textContent = 'Japan now — ' + tidy(japanFmt.format(now)) + ' JST';
+      japanDateEl.textContent = japanDateFmt.format(now);
+      japanTimeEl.textContent = '· ' + japanTimeFmt.format(now) + ' JST';
       var diffMin = tzOffsetMinutes(now, 'Asia/Tokyo') + now.getTimezoneOffset();
       var diffNote;
       if(diffMin === 0){
@@ -553,7 +572,8 @@
         var hrsText = (hrs % 1 === 0 ? hrs : hrs.toFixed(1)) + (hrs === 1 ? ' hour' : ' hours');
         diffNote = ' (Japan is ' + hrsText + (diffMin > 0 ? ' ahead' : ' behind') + ')';
       }
-      localEl.textContent = 'Your time — ' + tidy(localFmt.format(now)) + diffNote;
+      localDateEl.textContent = localDateFmt.format(now);
+      localTimeEl.textContent = '· ' + localTimeFmt.format(now) + diffNote;
     };
     updateClock();
     // Align the first tick to just after the next second boundary, then
