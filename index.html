@@ -515,20 +515,20 @@
 
   // Live clock: current date & time in Japan (Asia/Tokyo), with the
   // visitor's own local time alongside so the time difference is obvious.
-  // Updates once a minute — no seconds, to keep it calm and light.
+  // Ticks every second, like a real clock — seconds included.
   var japanEl = document.getElementById('clock-japan');
   var localEl = document.getElementById('clock-local');
   if(japanEl && localEl){
     var japanFmt = new Intl.DateTimeFormat('en-US', {
       timeZone: 'Asia/Tokyo', weekday: 'short', month: 'short', day: 'numeric',
-      hour: 'numeric', minute: '2-digit', hour12: true
+      hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
     });
     var localFmt = new Intl.DateTimeFormat('en-US', {
       weekday: 'short', month: 'short', day: 'numeric',
-      hour: 'numeric', minute: '2-digit', hour12: true
+      hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
     });
-    // "Wed, Dec 9, 4:42 PM" -> "Wed, Dec 9 · 4:42 PM"
-    var tidy = function(s){ return s.replace(/, (\d{1,2}:\d{2})/, ' · $1'); };
+    // "Wed, Dec 9, 4:42:23 PM" -> "Wed, Dec 9 · 4:42:23 PM"
+    var tidy = function(s){ return s.replace(/, (\d{1,2}:\d{2}:\d{2})/, ' · $1'); };
     // UTC offset (minutes) of a time zone at a given moment, so the
     // Japan-vs-local difference can be stated in plain words.
     var tzOffsetMinutes = function(date, tz){
@@ -556,11 +556,12 @@
       localEl.textContent = 'Your time — ' + tidy(localFmt.format(now)) + diffNote;
     };
     updateClock();
-    // Tick just after each minute boundary so the display never lags.
+    // Align the first tick to just after the next second boundary, then
+    // update every second so the digits advance like a real clock.
     setTimeout(function(){
       updateClock();
-      setInterval(updateClock, 60000);
-    }, 60050 - (Date.now() % 60000));
+      setInterval(updateClock, 1000);
+    }, 1050 - (Date.now() % 1000));
   }
 
   // Season picker
