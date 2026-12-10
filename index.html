@@ -556,12 +556,21 @@
     if(src) im.src = src;
   });
 
-  // Coming-soon crane: the origami crane's traditional pattern changes
-  // daily, cycling through nine patterns. The pattern is picked from the
-  // date in Japan (Asia/Tokyo), so it turns over at midnight JST and every
-  // visitor sees the same crane on the same day. Only the day's image is
-  // loaded. 10 Dec 2026 is ichimatsu; each following day moves one step
-  // down the list, wrapping after nine days.
+  // ============================================================
+  // Coming-soon crane pattern — CURRENT PATTERN NUMBER / 現在の柄番号
+  //
+  //   >>>  var CRANE_PATTERN_NUMBER = 1;  <<<
+  //
+  // The crane does NOT change by date. It always shows the pattern
+  // with this number (1-9, see the list below). Each time a new spot
+  // is published, advance this number by 1 (after 9 it wraps to 1)
+  // and republish — that is the only change needed.
+  // 日付では変わりません。新スポットを公開するたびに、この番号を
+  // 1つ進めて（9の次は1）再公開してください。
+  // ============================================================
+  var CRANE_PATTERN_NUMBER = 1;
+  // 1 Ichimatsu / 2 Seigaiha / 3 Asanoha / 4 Shippo / 5 Karakusa /
+  // 6 Sakura / 7 Bishamon-kikko / 8 Yagasuri / 9 Yukiwa
   var cranePatterns = [
     {img: 'craneIchimatsu', caption: 'Ichimatsu pattern (Japanese checkerboard pattern)',
      alt: 'Watercolor illustration of an origami crane folded from green and black ichimatsu checkered paper, resting on a single sheet of plain light pink washi paper laid diagonally, seen from slightly above at an angle'},
@@ -585,20 +594,7 @@
   var craneImgEl = document.getElementById('soon-crane-img');
   var craneCaptionEl = document.getElementById('soon-crane-caption');
   if(craneImgEl && craneCaptionEl){
-    var jst = {year: 2026, month: 12, day: 10};
-    try{
-      var parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric'
-      }).formatToParts(new Date());
-      parts.forEach(function(p){
-        if(p.type === 'year') jst.year = +p.value;
-        if(p.type === 'month') jst.month = +p.value;
-        if(p.type === 'day') jst.day = +p.value;
-      });
-    }catch(e){ /* keep the ichimatsu default above */ }
-    var dayNumber = Math.floor(Date.UTC(jst.year, jst.month - 1, jst.day) / 86400000);
-    var anchorDay = Math.floor(Date.UTC(2026, 11, 10) / 86400000);
-    var craneIdx = ((dayNumber - anchorDay) % cranePatterns.length + cranePatterns.length) % cranePatterns.length;
+    var craneIdx = ((CRANE_PATTERN_NUMBER - 1) % cranePatterns.length + cranePatterns.length) % cranePatterns.length;
     var crane = cranePatterns[craneIdx];
     craneImgEl.src = IMG[crane.img];
     craneImgEl.alt = crane.alt;
